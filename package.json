@@ -1,0 +1,23 @@
+{
+  "name": "cybersecure-parallel-disaster-evacuation",
+  "version": "1.0.0",
+  "description": "CyberSecure Parallel Disaster Evacuation: A Resilient GPU-Accelerated Routing System Against Manipulated Emergency Infrastructure Data",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run_tests.js",
+    "benchmark": "node engine/benchmark.js",
+    "experiments": "node engine/run_experiments.js"
+  },
+  "keywords": [
+    "cybersecurity",
+    "disaster-evacuation",
+    "parallel-computing",
+    "openmp",
+    "cuda",
+    "hmac-sha256",
+    "trust-scoring",
+    "pagp"
+  ],
+  "license": "MIT"
+}

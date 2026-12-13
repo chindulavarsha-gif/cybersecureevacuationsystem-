@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.18)
+project(CyberSecureEvacuation LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(OpenMP)
+add_executable(cpu_openmp_engine src/cpu_openmp_engine.cpp)
+target_include_directories(cpu_openmp_engine PRIVATE include)
+if(OpenMP_CXX_FOUND)
+    target_link_libraries(cpu_openmp_engine PRIVATE OpenMP::OpenMP_CXX)
+endif()
+
+include(CheckLanguage)
+check_language(CUDA)
+if(CMAKE_CUDA_COMPILER)
+    enable_language(CUDA)
+    add_executable(cuda_evac_engine cuda/evacuation_kernels.cu)
+    target_include_directories(cuda_evac_engine PRIVATE include)
+    set_target_properties(cuda_evac_engine PROPERTIES CUDA_STANDARD 17)
+endif()

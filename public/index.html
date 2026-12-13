@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberSecure Parallel Disaster Evacuation System</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">CS-EVAC</div>
+      <div>
+        <h1>CyberSecure Parallel Disaster Evacuation</h1>
+        <p class="subtitle">Resilient GPU/Multi-Core Routing Against Manipulated Emergency Infrastructure Data</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="sim">Live Dual Simulation</button>
+      <button class="tab-btn" data-tab="security">Trust &amp; HMAC Security</button>
+      <button class="tab-btn" data-tab="pagp">Parallel CPU &amp; GPU Lab</button>
+    </nav>
+  </header>
+
+  <!-- Control Toolbar -->
+  <section class="control-bar">
+    <div class="control-group">
+      <label for="envSelect">Map</label>
+      <select id="envSelect"></select>
+    </div>
+    <div class="control-group">
+      <label for="scenarioSelect">Scenario</label>
+      <select id="scenarioSelect"></select>
+    </div>
+    <div class="control-group">
+      <label for="evacueeInput">Evacuees</label>
+      <input id="evacueeInput" type="number" min="40" max="600" step="20" value="240">
+    </div>
+    <div class="control-actions">
+      <button id="playBtn" class="btn btn-primary">Play</button>
+      <button id="stepBtn" class="btn">Step</button>
+      <button id="resetBtn" class="btn">Reset</button>
+      <button id="seedBtn" class="btn" title="Randomize evacuee starting positions">New Seed</button>
+      <label class="toggle-chip" title="Automatically replay after completion">
+        <input id="autoLoopChk" type="checkbox" checked> Auto-Loop
+      </label>
+    </div>
+    <div class="control-group">
+      <label for="viewSelect">View</label>
+      <select id="viewSelect">
+        <option value="dual">Side-by-Side</option>
+        <option value="cyber">Focus CyberSecure</option>
+        <option value="conv">Focus Conventional</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="speedRange">Speed</label>
+      <input id="speedRange" type="range" min="100" max="900" value="350">
+    </div>
+    <div class="inject-group">
+      <span class="inject-label">Inject:</span>
+      <button class="btn btn-warn inject-btn" data-inject="false_smoke">+ Smoke (A)</button>
+      <button class="btn btn-warn inject-btn" data-inject="false_blockage">+ Block (B)</button>
+      <button class="btn btn-warn inject-btn" data-inject="congestion_spoof">+ Spoof Exit (C)</button>
+      <button class="btn btn-warn inject-btn" data-inject="forged_hmac">+ Forge HMAC (D)</button>
+      <button class="btn btn-danger inject-btn" data-inject="ignite_fire">+ Fire</button>
+    </div>
+    <div class="export-group">
+      <a href="/api/export?format=csv" class="btn" download>Export CSV</a>
+      <a href="/api/export?format=json" class="btn" download>Export JSON</a>
+    </div>
+  </section>
+
+  <main>
+    <!-- TAB 1: LIVE DUAL SIMULATION -->
+    <section id="tab-sim" class="tab-panel active">
+      <div class="scenario-banner" id="scenarioBanner">Loading scenario...</div>
+
+      <!-- Architecture Pipeline Telemetry Strip -->
+      <div class="pipeline-strip" id="pipelineStrip">
+        <div class="pipe-node"><span>1. Physical Sim</span><b id="pipeEnv">Campus</b></div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-node"><span>2. IoT Sensors</span><b id="pipeSensors">0 sensors</b></div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-node"><span>3. Attack Sim</span><b id="pipeAttack">Idle</b></div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-node good"><span>4. HMAC + Trust</span><b id="pipeVal">0.00 ms</b></div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-node good"><span>5. Parallel Route</span><b id="pipeRoute">0.00 ms</b></div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-node"><span>6. Reroutes</span><b id="pipeReroutes">0</b></div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Simulation Tick</span>
+          <span class="kpi-val" id="kpiTick">0</span>
+          <span class="kpi-sub" id="kpiStatus">Running</span>
+        </div>
+        <div class="kpi-card good">
+          <span class="kpi-title">CyberSecure Evacuated</span>
+          <span class="kpi-val" id="kpiCyberEvac">0 / 240</span>
+          <span class="kpi-sub" id="kpiCyberSafe">Safety: 100%</span>
+        </div>
+        <div class="kpi-card warn">
+          <span class="kpi-title">Conventional Evacuated</span>
+          <span class="kpi-val" id="kpiConvEvac">0 / 240</span>
+          <span class="kpi-sub" id="kpiConvSafe">Safety: 100%</span>
+        </div>
+        <div class="kpi-card good">
+          <span class="kpi-title">Exit Load Balance (Jain)</span>
+          <span class="kpi-val" id="kpiBalance">1.000</span>
+          <span class="kpi-sub" id="kpiConvBalance">Conv: 1.000</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Attack Detection / HMAC</span>
+          <span class="kpi-val" id="kpiDetect">100%</span>
+          <span class="kpi-sub" id="kpiHmac">Forged Rejected: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Recovery Latency</span>
+          <span class="kpi-val" id="kpiRecovery">0 ms</span>
+          <span class="kpi-sub" id="kpiTiming">Val+Route: 0 ms</span>
+        </div>
+      </div>
+
+      <!-- Live Side-by-Side Evacuation Race Bar -->
+      <div class="race-bar-card">
+        <div class="race-row">
+          <span class="race-label good">CyberSecure</span>
+          <div class="race-track"><div id="raceCyberFill" class="race-fill cyber" style="width:0%"></div></div>
+          <span class="race-pct" id="raceCyberPct">0%</span>
+        </div>
+        <div class="race-row">
+          <span class="race-label warn">Conventional</span>
+          <div class="race-track"><div id="raceConvFill" class="race-fill conv" style="width:0%"></div></div>
+          <span class="race-pct" id="raceConvPct">0%</span>
+        </div>
+      </div>
+
+      <!-- Dual Map Canvases -->
+      <div class="dual-maps" id="dualMaps">
+        <div class="map-panel" id="cyberPanel">
+          <div class="map-header">
+            <h3>CyberSecure Resilient Engine <span class="pill pill-good">HMAC + Trust Scoring</span></h3>
+            <span class="map-meta" id="cyberMapMeta">0/240 Safe</span>
+          </div>
+          <canvas id="cyberCanvas" width="1000" height="640" title="Click any corridor to inspect its sensors"></canvas>
+        </div>
+
+        <div class="map-panel" id="convPanel">
+          <div class="map-header">
+            <h3>Conventional Engine <span class="pill pill-danger">No Validation (Baseline)</span></h3>
+            <span class="map-meta" id="convMapMeta">0/240 Safe</span>
+          </div>
+          <canvas id="convCanvas" width="1000" height="640" title="Click any corridor to inspect its sensors"></canvas>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span><i class="dot dot-safe"></i>Safe Corridor / Evacuee</span>
+        <span><i class="dot dot-fire"></i>Confirmed Fire / Flood / Blocked</span>
+        <span><i class="dot dot-uncertain"></i>Uncertain / Caution</span>
+        <span><i class="dot dot-attack"></i>Detected Cyberattack (Quarantined)</span>
+        <span><i class="dot dot-exit"></i>Emergency Exit</span>
+        <span><i class="dot dot-exposed"></i>Hazard-Exposed Evacuee</span>
+        <span class="muted" style="margin-left:auto;">Tip: Click any corridor on the map to inspect sibling sensors</span>
+      </div>
+
+      <!-- Corridor Inspector + Evacuation Progress Timeline -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3>Interactive Corridor &amp; Sibling Sensor Inspector</h3>
+            <span class="pill" id="inspectorBadge">Click a corridor</span>
+          </div>
+          <div id="corridorInspector" class="inspector-box">
+            Click any corridor segment on either map to view its physical state (smoke, temp, flood, occupancy), 3 sibling sensor readings (A/B/C), Trust Scores, Blockage Confidence, and weighted route cost.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Evacuation Progress &amp; Sensor Trust Timeline</h3>
+            <span class="pill pill-good" id="timelineLegend">CyberSecure (Cyan) vs Conventional (Amber)</span>
+          </div>
+          <div id="timelineChart" class="timeline-chart"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Exit Bars & Live Alerts -->
+      <div class="bottom-grid">
+        <div class="card">
+          <h3>Exit Allocation &amp; Congestion Cross-Validation</h3>
+          <div id="exitStatusPanel" class="exit-bars"></div>
+        </div>
+        <div class="card">
+          <h3>Live Cyber-Defense Alerts</h3>
+          <div id="alertsPanel" class="alerts-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SECURITY & TRUST INSPECTOR -->
+    <section id="tab-security" class="tab-panel">
+      <!-- Parameter Tuning Card -->
+      <div class="card weights-card">
+        <div class="card-head">
+          <h3>Live Trust &amp; Route-Cost Weight Tuning</h3>
+          <button id="applyWeightsBtn" class="btn btn-primary">Apply Weights</button>
+        </div>
+        <div class="weights-grid">
+          <label>w<sub>1</sub> Consistency: <input id="w1Input" type="number" min="0" max="1" step="0.05" value="0.45"></label>
+          <label>w<sub>2</sub> History: <input id="w2Input" type="number" min="0" max="1" step="0.05" value="0.25"></label>
+          <label>w<sub>3</sub> Plausibility: <input id="w3Input" type="number" min="0" max="1" step="0.05" value="0.30"></label>
+          <label>&alpha; Congestion: <input id="alphaInput" type="number" min="0" max="5" step="0.1" value="1.25"></label>
+          <label>&beta; Hazard: <input id="betaInput" type="number" min="0" max="5" step="0.1" value="1.50"></label>
+          <label>&gamma; Uncertainty: <input id="gammaInput" type="number" min="0" max="5" step="0.1" value="1.00"></label>
+        </div>
+      </div>
+
+      <div class="security-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3>Sensor Trust Scoring Engine (T<sub>i</sub> = w<sub>1</sub>C<sub>i</sub> + w<sub>2</sub>H<sub>i</sub> + w<sub>3</sub>P<sub>i</sub>)</h3>
+            <div class="btn-row">
+              <select id="sensorFilter">
+                <option value="ALL">All Displayed</option>
+                <option value="COMPROMISED">Compromised Only</option>
+                <option value="UNCERTAIN">Uncertain Only</option>
+                <option value="TRUSTED">Trusted Only</option>
+              </select>
+              <span class="pill" id="sensorCountsBadge">0 Trusted / 0 Compromised</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sensor ID</th>
+                  <th>Corridor</th>
+                  <th>Actual</th>
+                  <th>Reported</th>
+                  <th>C<sub>i</sub></th>
+                  <th>H<sub>i</sub></th>
+                  <th>P<sub>i</sub></th>
+                  <th>Trust T<sub>i</sub></th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="sensorTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>HMAC-SHA256 Authenticated Route Update Log</h3>
+            <span class="pill pill-good" id="hmacSummaryBadge">100% Integrity</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tick</th>
+                  <th>Msg ID</th>
+                  <th>Issuer</th>
+                  <th>Target</th>
+                  <th>Action</th>
+                  <th>HMAC Tag</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="hmacTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Blockage Confidence & Congestion Cross-Validation Table -->
+      <div class="card">
+        <div class="card-head">
+          <h3>Corridor Blockage Confidence &amp; Congestion Cross-Validation (Attacks B &amp; C)</h3>
+          <span class="pill pill-purple">Multi-Source Verification</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Corridor</th>
+                <th>Reported Blocked</th>
+                <th>Blockage Confidence</th>
+                <th>Simulated Occ</th>
+                <th>Reported Occ</th>
+                <th>Trusted Occ</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="blockageTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PAGP PARALLEL & GPU LAB -->
+    <section id="tab-pagp" class="tab-panel">
+      <div class="pagp-actions card">
+        <div>
+          <h3>Parallel CPU (Worker Threads / OpenMP) &amp; GPU (WebGPU / CUDA) Benchmark</h3>
+          <p class="muted">Evaluates 1,000 nodes, 20,000 CSR edges, 60,000 virtual sensors, 5 parallel scenarios, congestion analysis, and 8,000 Dijkstra route queries.</p>
+        </div>
+        <div class="btn-row">
+          <button id="runBenchBtn" class="btn btn-primary">Run Multi-Core CPU Benchmark (1, 2, 4, 8 Threads)</button>
+          <button id="runWebGpuBtn" class="btn btn-accent">Run All 4 WebGPU Compute Kernels (20,000 Edges)</button>
+          <button id="refreshExpBtn" class="btn">Re-Run All Scenario Experiments</button>
+        </div>
+      </div>
+
+      <div class="pagp-grid">
+        <div class="card">
+          <h3>Multi-Core CPU Speedup &amp; Efficiency (1, 2, 4, 8 Threads)</h3>
+          <div id="cpuBenchStatus" class="muted">Click "Run Multi-Core CPU Benchmark" to measure live thread scaling on this host.</div>
+          <div id="cpuCharts" class="charts-row"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Config</th>
+                  <th>Edge+Trust (ms)</th>
+                  <th>Scenarios (ms)</th>
+                  <th>Routing (ms)</th>
+                  <th>Total (ms)</th>
+                  <th>Speedup</th>
+                  <th>Efficiency</th>
+                  <th>Routes/sec</th>
+                </tr>
+              </thead>
+              <tbody id="cpuBenchBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Browser WebGPU Compute Shaders (WGSL) — All 4 GPU Tasks</h3>
+          <div id="webGpuOutput" class="webgpu-box">
+            Click "Run All 4 WebGPU Compute Kernels" to execute:
+            1. computeEdgeCostsKernel (20,000 edges x 50 dispatches)
+            2. evaluateScenariosKernel (5 parallel scenarios x 20,000 edges)
+            3. analyzeCongestionKernel (20,000 corridors density/queue/BPR)
+            4. scoreCandidateRoutesKernel (8,192 candidate routes)
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Controlled Cyber-Resilience Experiment Matrix (Conventional vs CyberSecure)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Conv. Ticks</th>
+                <th>Cyber. Ticks</th>
+                <th>Conv. Exposed</th>
+                <th>Cyber. Exposed</th>
+                <th>Conv. Balance</th>
+                <th>Cyber. Balance</th>
+                <th>Detection Rate</th>
+                <th>HMAC Integrity</th>
+              </tr>
+            </thead>
+            <tbody id="expMatrixBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
